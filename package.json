@@ -1,0 +1,20 @@
+{
+  "name": "gitops-blog-admin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node backend/server.mjs",
+    "dev:ui": "vite frontend --host 127.0.0.1",
+    "build": "vite build frontend",
+    "start": "node backend/server.mjs"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "^6.0.2",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "vite": "^8.0.16"
+  }
+}

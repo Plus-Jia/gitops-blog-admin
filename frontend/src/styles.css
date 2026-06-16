@@ -116,6 +116,32 @@ textarea { resize: vertical; }
 .check input { width: auto; }
 .body-editor { margin-top: 18px; }
 
+.body-label {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.body-upload {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	border: 1px solid #d8d5cb;
+	border-radius: 7px;
+	padding: 8px 11px;
+	background: #fff;
+	color: #0f766e;
+	cursor: pointer;
+}
+
+.body-upload input {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+
 .body-editor textarea {
 	min-height: 460px;
 	font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;

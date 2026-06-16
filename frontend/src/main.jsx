@@ -116,10 +116,29 @@ function App() {
 		const formData = new FormData();
 		formData.append('file', file);
 		formData.append('slug', draft.slug || slugify(draft.title) || 'cover');
+		formData.append('kind', 'cover');
 		setStatus('上传中...');
 		const data = await api('/api/uploads', { method: 'POST', body: formData });
 		updateField('cover', data.url);
 		setStatus(`已上传：${data.url}`);
+		event.target.value = '';
+	}
+
+	async function uploadBodyImage(event) {
+		const file = event.target.files?.[0];
+		if (!file) return;
+		const formData = new FormData();
+		const slug = draft.slug || slugify(draft.title) || 'post';
+		formData.append('file', file);
+		formData.append('slug', slug);
+		formData.append('kind', 'body');
+		setStatus('正文图片上传中...');
+		const data = await api('/api/uploads', { method: 'POST', body: formData });
+		const alt = file.name.replace(/\.[^.]+$/, '');
+		const imageMarkdown = `\n\n![${alt}](${data.url})\n`;
+		updateField('body', `${draft.body || ''}${imageMarkdown}`);
+		setStatus(`已插入正文图片：${data.url}`);
+		event.target.value = '';
 	}
 
 	useEffect(() => {
@@ -238,7 +257,13 @@ function App() {
 
 				<section className="body-editor">
 					<label>
-						正文 Markdown / MDX
+						<div className="body-label">
+							<span>正文 Markdown / MDX</span>
+							<span className="body-upload">
+								上传正文图片
+								<input type="file" accept="image/*" onChange={uploadBodyImage} />
+							</span>
+						</div>
 						<textarea value={draft.body} onChange={(event) => updateField('body', event.target.value)} />
 					</label>
 				</section>

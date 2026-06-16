@@ -142,6 +142,7 @@ async function readMultipartFile(request) {
 	const parts = body.toString('binary').split(marker.toString('binary'));
 	let file;
 	let slug = 'cover';
+	let kind = 'cover';
 
 	for (const part of parts) {
 		if (!part.includes('Content-Disposition')) continue;
@@ -150,11 +151,12 @@ async function readMultipartFile(request) {
 		const filename = rawHeaders.match(/filename="([^"]+)"/)?.[1];
 		const content = Buffer.from(rawContent.replace(/\r\n--$/, '').replace(/\r\n$/, ''), 'binary');
 		if (name === 'slug') slug = slugify(content.toString('utf8')) || 'cover';
+		if (name === 'kind') kind = content.toString('utf8').trim() || 'cover';
 		if (name === 'file' && filename) file = { filename, content };
 	}
 
 	if (!file) throw new Error('File is required');
-	return { slug, file };
+	return { slug, kind, file };
 }
 
 async function githubRequest(path, options = {}) {
@@ -211,13 +213,14 @@ const localStore = {
 		await rm(resolve(contentRoot, 'posts', `${slug}.mdx`), { force: true });
 		return { commit: { message: `local: delete ${slug}` } };
 	},
-	async upload(slug, file) {
+	async upload(slug, kind, file) {
 		const ext = extname(file.filename) || '.png';
 		const filename = `${Date.now()}${ext}`;
-		const targetDir = resolve(contentRoot, 'uploads', 'covers', slug);
+		const baseDir = kind === 'body' ? 'posts' : 'covers';
+		const targetDir = resolve(contentRoot, 'uploads', baseDir, slug);
 		await mkdir(targetDir, { recursive: true });
 		await writeFile(resolve(targetDir, filename), file.content);
-		return { url: `/uploads/covers/${slug}/${filename}` };
+		return { url: `/uploads/${baseDir}/${slug}/${filename}` };
 	},
 };
 
@@ -270,14 +273,15 @@ const githubStore = {
 		});
 		return { commit: result.commit };
 	},
-	async upload(slug, file) {
+	async upload(slug, kind, file) {
 		const ext = extname(file.filename) || '.png';
-		const path = `uploads/covers/${slug}/${Date.now()}${ext}`;
+		const baseDir = kind === 'body' ? 'posts' : 'covers';
+		const path = `uploads/${baseDir}/${slug}/${Date.now()}${ext}`;
 		await githubRequest(path, {
 			method: 'PUT',
 			body: JSON.stringify({
 				branch,
-				message: `Upload cover: ${path}`,
+				message: `Upload image: ${path}`,
 				content: file.content.toString('base64'),
 			}),
 		});
@@ -350,8 +354,8 @@ createServer(async (request, response) => {
 			return;
 		}
 		if (request.method === 'POST' && url.pathname === '/api/uploads') {
-			const { slug, file } = await readMultipartFile(request);
-			sendJson(response, 201, await store.upload(slug, file));
+			const { slug, kind, file } = await readMultipartFile(request);
+			sendJson(response, 201, await store.upload(slug, kind, file));
 			return;
 		}
 
